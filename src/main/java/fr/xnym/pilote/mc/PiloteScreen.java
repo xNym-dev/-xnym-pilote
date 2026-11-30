@@ -216,6 +216,7 @@ public final class PiloteScreen extends Screen {
         bx += bwb + 3;
         addRenderableWidget(bouton("Fermer", bx, by, width - 6 - bx, this::onClose));
         majBoutons();
+        PiloteClient.LOG.info("[xNym Pilote] init {}x{} : {} widgets", width, height, children().size());
     }
 
     private Button bouton(String texte, int x, int y, int w, Runnable action) {
@@ -408,6 +409,10 @@ public final class PiloteScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int bouton) {
+        PiloteClient.LOG.info("[xNym Pilote] clic {} {} -> {}", (int) mx, (int) my,
+                getChildAt(mx, my).map(c -> c instanceof net.minecraft.client.gui.components.AbstractWidget w
+                        ? w.getClass().getSimpleName() + " « " + w.getMessage().getString() + " » " + w.getX() + "," + w.getY() + " " + w.getWidth() + "x" + w.getHeight()
+                        : c.getClass().getSimpleName()).orElse("rien"));
         if (super.mouseClicked(mx, my, bouton)) return true;
         // liste des itinéraires
         if (mx >= xG && mx < xG + wG && my >= haut + 12 && my < finListeG) {
