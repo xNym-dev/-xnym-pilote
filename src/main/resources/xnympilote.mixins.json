@@ -7,7 +7,6 @@
     "GuiMixin",
     "KeyboardInputMixin",
     "MinecraftMixin",
-    "MouseHandlerMixin",
     "OptionsMixin"
   ],
   "injectors": {

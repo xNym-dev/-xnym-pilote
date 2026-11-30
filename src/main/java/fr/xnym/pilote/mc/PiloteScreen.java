@@ -70,6 +70,7 @@ public final class PiloteScreen extends Screen {
 
     @Override
     protected void init() {
+        ClicsDirects.installer();
         etiquettes.clear();
         xG = 6;
         wG = Math.max(92, Math.min(130, width / 5));
