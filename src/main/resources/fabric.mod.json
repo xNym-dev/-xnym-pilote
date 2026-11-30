@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "xnympilote",
+  "version": "${version}",
+  "name": "xNym Pilote",
+  "description": "Programme et automatise les déplacements du joueur : itinéraires en blocs, boucles, conditions, sauvegarde. Continue après un Alt+Tab. Touche : flèche du haut. Client uniquement. Beaucoup de serveurs interdisent les déplacements automatisés : usage sous ta responsabilité.",
+  "authors": ["xNym"],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["fr.xnym.pilote.mc.PiloteClient"]
+  },
+  "mixins": ["xnympilote.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": ">=1.21.4 <1.21.5",
+    "java": ">=21"
+  }
+}
