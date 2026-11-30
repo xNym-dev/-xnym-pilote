@@ -225,6 +225,7 @@ public final class PiloteScreen extends Screen {
 
     private Button bouton(String texte, int x, int y, int w, Runnable action) {
         return Button.builder(Component.literal(texte), b -> {
+            PiloteClient.LOG.info("[xNym Pilote] DEBUG bouton « {} » sélection={}", texte, selection == null ? "aucune" : selection.decrire());
             try {
                 action.run();
             } catch (RuntimeException e) {
@@ -372,6 +373,7 @@ public final class PiloteScreen extends Screen {
 
     private void supprimer() {
         Position p = trouver(selection);
+        PiloteClient.LOG.info("[xNym Pilote] DEBUG supprimer : trouvée={}", p != null);
         if (p == null) return;
         p.liste().remove(p.index());
         if (p.liste().isEmpty()) selection = p.parent();
@@ -413,6 +415,10 @@ public final class PiloteScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int bouton) {
         clicRecu = true;
+        PiloteClient.LOG.info("[xNym Pilote] DEBUG clic {} {} -> {}", (int) mx, (int) my,
+                getChildAt(mx, my).map(c -> c instanceof net.minecraft.client.gui.components.AbstractWidget w
+                        ? w.getMessage().getString() + " @" + w.getX() + "," + w.getY() + " " + w.getWidth() + "x" + w.getHeight() + " actif=" + w.active
+                        : c.getClass().getSimpleName()).orElse("rien"));
         if (super.mouseClicked(mx, my, bouton)) return true;
         // liste des itinéraires
         if (mx >= xG && mx < xG + wG && my >= haut + 12 && my < finListeG) {
@@ -514,6 +520,7 @@ public final class PiloteScreen extends Screen {
     private void sonderClic() {
         long fenetre = minecraft.getWindow().getWindow();
         boolean appui = GLFW.glfwGetMouseButton(fenetre, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        if (appui && !appuiPrecedent) PiloteClient.LOG.info("[xNym Pilote] DEBUG appui détecté, déjà reçu={}", clicRecu);
         if (appui && !appuiPrecedent && !clicRecu) {
             double[] cx = new double[1], cy = new double[1];
             GLFW.glfwGetCursorPos(fenetre, cx, cy);
