@@ -16,6 +16,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
+import org.lwjgl.glfw.GLFW;
+
 /** Le menu du mod (flèche du haut). Ne met pas le jeu en pause : l'automatisation continue derrière. */
 public final class PiloteScreen extends Screen {
     static final int VIOLET = 0xFF9B59FF, FOND = 0xC0101018, BORD = 0xFF3A2A5A, SURVOL = 0x40FFFFFF;
@@ -41,6 +43,9 @@ public final class PiloteScreen extends Screen {
     private boolean aReconstruire;
     private int attenteSauvegarde;
     private Button bPause, bDepuis;
+    /** Détection directe des clics : certains mods (OneConfig) interceptent ceux qui tombent sur leurs HUD. */
+    private boolean clicRecu;
+    private boolean appuiPrecedent = true;
 
     public PiloteScreen() {
         super(Component.literal("xNym Pilote"));
@@ -70,7 +75,6 @@ public final class PiloteScreen extends Screen {
 
     @Override
     protected void init() {
-        ClicsDirects.installer();
         etiquettes.clear();
         xG = 6;
         wG = Math.max(92, Math.min(130, width / 5));
@@ -408,6 +412,7 @@ public final class PiloteScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int bouton) {
+        clicRecu = true;
         if (super.mouseClicked(mx, my, bouton)) return true;
         // liste des itinéraires
         if (mx >= xG && mx < xG + wG && my >= haut + 12 && my < finListeG) {
@@ -502,8 +507,27 @@ public final class PiloteScreen extends Screen {
         cadre(g, xD, haut, wD, bas - 4 - haut);
     }
 
+    /**
+     * Si un appui du bouton gauche n'est pas arrivé jusqu'au menu par la voie normale (intercepté par
+     * un autre mod), on le traite ici en lisant directement l'état de la souris.
+     */
+    private void sonderClic() {
+        long fenetre = minecraft.getWindow().getWindow();
+        boolean appui = GLFW.glfwGetMouseButton(fenetre, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        if (appui && !appuiPrecedent && !clicRecu) {
+            double[] cx = new double[1], cy = new double[1];
+            GLFW.glfwGetCursorPos(fenetre, cx, cy);
+            var w = minecraft.getWindow();
+            mouseClicked(cx[0] * w.getGuiScaledWidth() / Math.max(1, w.getScreenWidth()),
+                    cy[0] * w.getGuiScaledHeight() / Math.max(1, w.getScreenHeight()), 0);
+        }
+        if (!appui) clicRecu = false;
+        appuiPrecedent = appui;
+    }
+
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
+        sonderClic();
         super.render(g, mx, my, pt);
         reconstruireRangees(); // l'exécution peut avancer pendant que le menu est ouvert
         Executeur e = exec();
