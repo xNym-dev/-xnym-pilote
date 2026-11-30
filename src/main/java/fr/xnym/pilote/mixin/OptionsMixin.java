@@ -2,7 +2,6 @@ package fr.xnym.pilote.mixin;
 
 import fr.xnym.pilote.mc.PiloteClient;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,12 +11,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.io.File;
 import java.util.Arrays;
 
 /**
- * Ajoute la touche du mod à la liste des commandes du jeu (sans Fabric API), juste avant la lecture
- * d'options.txt : la touche est donc modifiable dans Options > Commandes et retenue par le jeu.
+ * Ajoute la touche du mod à la liste des commandes du jeu (sans Fabric API), au début de la lecture
+ * d'options.txt (même méthode que Fabric API) : la touche est donc modifiable dans Options > Commandes et retenue par le jeu.
  */
 @Mixin(Options.class)
 public abstract class OptionsMixin {
@@ -27,8 +25,8 @@ public abstract class OptionsMixin {
     @Shadow
     public KeyMapping[] keyMappings;
 
-    @Inject(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Options;load()V"))
-    private void xnympilote$ajouterTouche(Minecraft mc, File dossier, CallbackInfo ci) {
+    @Inject(method = "load()V", at = @At("HEAD"))
+    private void xnympilote$ajouterTouche(CallbackInfo ci) {
         KeyMapping t = PiloteClient.touche();
         for (KeyMapping k : this.keyMappings) if (k == t) return;
         KeyMapping[] l = Arrays.copyOf(this.keyMappings, this.keyMappings.length + 1);
