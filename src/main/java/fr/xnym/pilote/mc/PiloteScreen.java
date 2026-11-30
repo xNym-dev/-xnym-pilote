@@ -37,6 +37,8 @@ public final class PiloteScreen extends Screen {
     private final List<Etiquette> etiquettes = new ArrayList<>();
     private int xG, wG, xM, wM, xD, wD, haut, bas, finListeG;
     private boolean sale;
+    /** Reconstruire l'interface au prochain tick (jamais pendant un clic : la liste des widgets est en cours de parcours). */
+    private boolean aReconstruire;
     private int attenteSauvegarde;
     private Button bPause, bDepuis;
 
@@ -141,7 +143,7 @@ public final class PiloteScreen extends Screen {
                     Instruction.Condition[] cs = Instruction.Condition.values();
                     s.condition = cs[(s.condition.ordinal() + 1) % cs.length];
                     sale = true;
-                    rebuildWidgets();
+                    aReconstruire = true;
                 }));
                 case APPELER, POINT -> {
                     etiquettes.add(new Etiquette(s.type == Type.APPELER ? "Nom :" : "Repère :", x, y + 4, GRIS));
@@ -217,7 +219,14 @@ public final class PiloteScreen extends Screen {
     }
 
     private Button bouton(String texte, int x, int y, int w, Runnable action) {
-        return Button.builder(Component.literal(texte), b -> action.run()).bounds(x, y, w, 16).build();
+        return Button.builder(Component.literal(texte), b -> {
+            PiloteClient.LOG.info("[xNym Pilote] bouton « {} »", texte);
+            try {
+                action.run();
+            } catch (RuntimeException e) {
+                PiloteClient.LOG.error("[xNym Pilote] erreur sur le bouton « {} »", texte, e);
+            }
+        }).bounds(x, y, w, 16).build();
     }
 
     private interface Lecture {
@@ -308,7 +317,7 @@ public final class PiloteScreen extends Screen {
             exec().arreter("Itinéraire modifié : arrêté (relance-le)");
         }
         sale = true;
-        rebuildWidgets();
+        aReconstruire = true;
     }
 
     private void ajouter(boolean dedans) {
@@ -324,6 +333,7 @@ public final class PiloteScreen extends Screen {
         }
         selection = n;
         changement(true);
+        reconstruireRangees();
         Rangee r = rangeeDe(n);
         if (r != null) {
             int i = rangees.indexOf(r);
@@ -407,7 +417,7 @@ public final class PiloteScreen extends Screen {
                     selItin = i;
                     selection = null;
                     defil = 0;
-                    rebuildWidgets();
+                    aReconstruire = true;
                 }
                 return true;
             }
@@ -416,7 +426,7 @@ public final class PiloteScreen extends Screen {
         if (mx >= xM && mx < xM + wM && my >= haut + 14 && my < bas - 4) {
             int i = (int) ((my - (haut + 14)) / LIGNE) + defil;
             selection = i >= 0 && i < rangees.size() ? rangees.get(i).ins() : null;
-            rebuildWidgets();
+            aReconstruire = true;
             return true;
         }
         return false;
@@ -444,7 +454,7 @@ public final class PiloteScreen extends Screen {
     private void majBoutons() {
         if (bPause != null) {
             Executeur.Etat e = exec().etat();
-            bPause.setMessage(Component.literal(e == Executeur.Etat.ACTIF ? "Pause" : "▶ Reprendre"));
+            bPause.setMessage(Component.literal(e == Executeur.Etat.PAUSE || e == Executeur.Etat.BLOQUE ? "▶ Reprendre" : "Pause"));
             bPause.active = exec().enCours();
         }
         if (bDepuis != null) bDepuis.active = selection != null;
@@ -453,6 +463,10 @@ public final class PiloteScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+        if (aReconstruire) {
+            aReconstruire = false;
+            rebuildWidgets();
+        }
         majBoutons();
         if (sale && ++attenteSauvegarde >= 20) sauvegarderSiBesoin();
     }

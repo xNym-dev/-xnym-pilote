@@ -9,7 +9,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Petit encadré en haut à gauche pendant une automatisation. */
+/** Petit encadré en haut à droite pendant une automatisation (en haut à gauche il y a souvent une minimap). */
 public final class PiloteHud {
     private PiloteHud() {}
 
@@ -34,7 +34,7 @@ public final class PiloteHud {
         Font f = mc.font;
         int w = 0;
         for (String l : lignes) w = Math.max(w, f.width(l));
-        int x = 4, y = 4;
+        int x = g.guiWidth() - w - 6, y = 4;
         g.fill(x - 2, y - 2, x + w + 4, y + lignes.size() * 10 + 1, 0x90000000);
         int couleur = switch (etat) {
             case ACTIF -> PiloteScreen.VERT;
